@@ -97,7 +97,7 @@ jobs:
     if: >-
       github.repository == 'SupraBox/suprabox' && toJSON(github.event.repository.private) == 'false'
       && github.event_name == 'workflow_dispatch' && inputs.prepare_beta
-      && github.ref == 'refs/tags/v1.4.4-beta.2' && github.ref_protected
+      && github.ref == 'refs/tags/delivery-1.4.4-beta.2-1' && github.ref_protected
     environment: public-release
     concurrency: public-beta
     runs-on: ubuntu-latest
@@ -110,6 +110,8 @@ jobs:
       attestations: write
     env:
       IMAGE: ghcr.io/suprabox/suprabox
+      RELEASE_TAG: v1.4.4-beta.2
+      SOURCE_SHA: 8ec0dcab7d578c3dd795e5a2297f40d087bb1331
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -121,8 +123,16 @@ jobs:
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          [[ "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" == "$SOURCE_SHA" ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" refs/remotes/origin/main
+          git diff --exit-code "$SOURCE_SHA" HEAD -- . ':(exclude).github/workflows/public-image.yml'
+          git checkout --detach "$SOURCE_SHA"
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends skopeo
+          fi
           bash scripts/check-public-candidate.sh "$RUNNER_TEMP/candidate"
-          python3 -I scripts/verify-beta.py "$RUNNER_TEMP/candidate" "$GITHUB_REF_NAME"
+          python3 -I scripts/verify-beta.py "$RUNNER_TEMP/candidate" "$RELEASE_TAG"
       - name: Transférer uniquement l’image contrôlée
         id: push
         shell: bash
@@ -133,22 +143,26 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/candidate"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           # A new package needs explicit bootstrap approval in the protected environment.
           if ! gh api --paginate /orgs/SupraBox/packages/container/suprabox/versions --jq '.[].metadata.container.tags[]' > existing 2> package-error; then
             [[ "$BOOTSTRAP" == "$GITHUB_SHA" ]] && grep -Fq 'HTTP 404' package-error || exit 1
           fi
           if grep -Fxq "$version" existing; then echo 'Version déjà publiée'; exit 1; fi
-          docker load -i suprabox-amd64.tar
           id=$(jq -er .image decision.json)
-          [[ "$(docker image inspect "$id" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" == "$GITHUB_SHA" ]]
-          docker tag "$id" "$IMAGE:$version"
-          docker push "$IMAGE:$version" | tee push.log
-          digest=$(awk '/digest: sha256:/ {print $3}' push.log)
-          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          docker buildx imagetools inspect --raw "$IMAGE@$digest" > manifest.json
-          [[ "$(sha256sum manifest.json | cut -d' ' -f1)" == "${digest#sha256:}" ]]
-          jq -e --arg id "$id" '.config.digest == $id' manifest.json
+          archive=$(jq -er .archive decision.json)
+          [[ "$(sha256sum suprabox-amd64.tar | cut -d' ' -f1)" == "$archive" ]]
+          auth="$HOME/.docker/config.json"
+          # Check the image configuration before transfer, independent of the Docker daemon store.
+          skopeo copy --dest-compress --format v2s2 docker-archive:suprabox-amd64.tar dir:verified
+          jq -e --arg id "$id" '.config.digest == $id' verified/manifest.json
+          config="verified/${id#sha256:}"
+          [[ "$(sha256sum "$config" | cut -d' ' -f1)" == "${id#sha256:}" ]]
+          jq -e --arg sha "$SOURCE_SHA" '.architecture=="amd64" and .os=="linux" and .config.Labels["org.opencontainers.image.revision"]==$sha' "$config"
+          digest="sha256:$(sha256sum verified/manifest.json | cut -d' ' -f1)"
+          skopeo copy --authfile "$auth" --preserve-digests dir:verified "docker://$IMAGE:$version"
+          skopeo inspect --authfile "$auth" --raw "docker://$IMAGE:$version" > manifest.json
+          cmp verified/manifest.json manifest.json
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - name: Attester la provenance OCI
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
@@ -179,7 +193,7 @@ jobs:
           verify
           verify --predicate-type https://spdx.dev/Document
           for file in compose.*.yaml; do
-            sed -i "s|image: $IMAGE:${GITHUB_REF_NAME#v}$|image: $IMAGE@${DIGEST}|" "$file"
+            sed -i "s|image: $IMAGE:${RELEASE_TAG#v}$|image: $IMAGE@${DIGEST}|" "$file"
             [[ "$(SUPRABOX_PASSWORD=validation-only-1234 docker compose -f "$file" config --images | sort -u)" == "$IMAGE@$DIGEST" ]]
           done
           sha256sum compose.*.yaml suprabox.spdx.json > SHA256SUMS
@@ -199,7 +213,7 @@ jobs:
             --source-digest "$GITHUB_SHA" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/public-image.yml" \
             --deny-self-hosted-runners
           sha256sum --check SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease \
-            --title "SupraBox ${GITHUB_REF_NAME#v}" --notes "Linux AMD64 · $IMAGE@$DIGEST" \
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease \
+            --title "SupraBox ${RELEASE_TAG#v}" --notes "Linux AMD64 · $IMAGE@$DIGEST" \
             compose.*.yaml SHA256SUMS suprabox.spdx.json
           docker logout ghcr.io
