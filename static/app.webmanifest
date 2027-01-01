@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "SupraBox",
+  "short_name": "SupraBox",
+  "lang": "fr",
+  "description": "Bibliothèque musicale et lecteur personnel",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101515",
+  "theme_color": "#14271f",
+  "icons": [
+    {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ],
+  "shortcuts": [
+    {"name": "Bibliothèque", "url": "/library"},
+    {"name": "Découverte", "url": "/discovery"},
+    {"name": "Playlists", "url": "/playlists"}
+  ]
+}

@@ -1,0 +1,98 @@
+services:
+  init-state:
+    platform: linux/amd64
+    image: ghcr.io/suprabox/suprabox:1.4.4-beta.1
+    command: ["python", "-I", "/app/init_state.py"]
+    user: "0:0"
+    restart: "no"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+    volumes:
+      - "${STATE_PATH:-./data/state}:/state:rw"
+  app:
+    depends_on:
+      audio-worker:
+        condition: service_started
+      init-state:
+        condition: service_completed_successfully
+    platform: linux/amd64
+    image: ghcr.io/suprabox/suprabox:1.4.4-beta.1
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      TZ: ${TZ:-UTC}
+      SUPRABOX_PASSWORD: "${SUPRABOX_PASSWORD:?Mot de passe initial requis}"
+      SUPRABOX_KEY_FILE: "${SUPRABOX_KEY_FILE:-}"
+      JELLYFIN_API_KEY_FILE: "${JELLYFIN_API_KEY_FILE:-}"
+      TARGET: direct
+      SUPRABOX_INITIAL_PROFILE: listening
+      AUTO_PUBLISH: "false"
+      CLEAN_INPUT: "false"
+      DELETE_ZIP_AFTER_EXTRACT: "false"
+      SUPRABOX_JOBS_DIR: /jobs
+      SUPRABOX_PLUGIN_ORIGINS: "${SUPRABOX_PLUGIN_ORIGINS:-}"
+      TRUSTED_PROXY: "${TRUSTED_PROXY:-}"
+      DLNA_BASE_URL: "${DLNA_BASE_URL:-}"
+      SUPRABOX_PLAYLIST_ORIGIN: "${SUPRABOX_PLAYLIST_ORIGIN:-}"
+      JELLYFIN_PROFILES: "${JELLYFIN_PROFILES:-}"
+      JELLYFIN_URL: ${JELLYFIN_URL:-}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
+      JELLYFIN_MUSIC_PATH: ${JELLYFIN_MUSIC_PATH:-/data/music}
+    volumes:
+      - "${INBOX_PATH:-./data/inbox}:/inbox:ro"
+      - "${ARCHIVE_PATH:-./data/archive}:/archive:ro"
+      - "${LIBRARY_PATH:-./data/library}:/library:ro"
+      - "${STATE_PATH:-./data/state}:/state:rw"
+      - "jobs:/jobs"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8787}:8787"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:mode=1777,size=256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8787/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  init-jobs:
+    platform: linux/amd64
+    image: ghcr.io/suprabox/suprabox:1.4.4-beta.1
+    depends_on:
+      init-state:
+        condition: service_completed_successfully
+    user: "0:0"
+    command: ["chown", "${PUID:-1000}:${PGID:-1000}", "/jobs"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: ["no-new-privileges:true"]
+    volumes: ["jobs:/jobs"]
+  audio-worker:
+    platform: linux/amd64
+    image: ghcr.io/suprabox/suprabox:1.4.4-beta.1
+    depends_on:
+      init-jobs:
+        condition: service_completed_successfully
+    command: ["python", "/app/audio_worker.py"]
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    cpus: 2
+    pids_limit: 96
+    tmpfs: ["/tmp:mode=1777,size=64m"]
+    volumes: ["jobs:/jobs"]
+volumes:
+  jobs:

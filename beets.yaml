@@ -1,0 +1,30 @@
+per_disc_numbering: yes
+plugins: musicbrainz fetchart
+import:
+  copy: yes
+  move: no
+  write: yes
+  quiet: yes
+  quiet_fallback: skip
+  duplicate_action: skip
+  resume: no
+  incremental: no
+  threaded: no
+  autotag: yes
+match:
+  strong_rec_thresh: 0.02
+  track_length_grace: 3
+  max_rec:
+    missing_tracks: none
+    unmatched_tracks: none
+paths:
+  default: $disc-$track $title
+  comp: $disc-$track $title
+fetchart:
+  auto: yes
+  sources: [filesystem, coverart]
+  enforce_ratio: yes
+  cautious: yes
+musicbrainz:
+  genres: yes
+  genres_tag: genre

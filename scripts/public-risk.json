@@ -1,0 +1,335 @@
+{
+  "reviewed": "2027-01-01",
+  "expires": "2027-01-07",
+  "owner": "SupraBox security and integration",
+  "scope": "1fc13b3d7845e9016bf391020ea86c237c5a54e0b4604d1454b8b70e351214e3",
+  "profiles": {
+    "Dockerfile": "d41b933747ad7a081b824523ed7d6e32e1a3f1fda012ad80dda7e6fb3d6b081d",
+    "compose.yaml": "3a6de5fa34345cf5146b6b63fb064d7f2e693e231ea2aee6ffa89294f2702afd",
+    "compose.worker.yaml": "a21013d77cf3f2c0cd1dde945b2981f04d4674a888322cab856cec96db7ba9ef"
+  },
+  "groups": {
+    "krb5-absent": {
+      "source": "krb5",
+      "status": "absent",
+      "reason": "Les composants serveur et la bibliothèque de gestion KDB sont absents.",
+      "missing": [
+        "krb5kdc",
+        "kadmind",
+        "libkdb5"
+      ],
+      "advisories": {
+        "CVE-2026-137717": [
+          "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libkrb5-3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-144715": [
+          "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libkrb5-3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "systemd-absent": {
+      "source": "systemd",
+      "status": "absent",
+      "reason": "Le service de gestion des comptes personnels est absent.",
+      "missing": [
+        "systemd-homed"
+      ],
+      "advisories": {
+        "CVE-2026-16742": [
+          "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "dpkg-absent": {
+      "source": "dpkg",
+      "status": "absent",
+      "reason": "Le décompresseur de paquets sources Debian est absent.",
+      "missing": [
+        "dpkg-source"
+      ],
+      "advisories": {
+        "CVE-2026-91094": [
+          "pkg:deb/debian/dpkg@1.22.22?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "perl-absent": {
+      "source": "perl",
+      "status": "absent",
+      "reason": "Le module Perl Archive::Tar est absent.",
+      "missing": [
+        "archive/tar.pm"
+      ],
+      "advisories": {
+        "CVE-2026-9538": [
+          "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "libx11-low": {
+      "source": "libx11",
+      "status": "low",
+      "reason": "Serveur sans session X11, sans DISPLAY ni montage du socket X11. Affichage TV sur appareil séparé. Réévaluer si un serveur graphique est connecté.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-88806": [
+          "pkg:deb/debian/libx11-6@1.8.12-1?arch=amd64&distro=debian-13.8&epoch=2",
+          "pkg:deb/debian/libx11-data@1.8.12-1?arch=all&distro=debian-13.8&epoch=2",
+          "pkg:deb/debian/libx11-xcb1@1.8.12-1?arch=amd64&distro=debian-13.8&epoch=2"
+        ]
+      }
+    },
+    "libxi-low": {
+      "source": "libxi",
+      "status": "low",
+      "reason": "Serveur sans session X11, sans DISPLAY ni montage du socket X11. Affichage TV sur appareil séparé. Réévaluer si un serveur graphique est connecté.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-109089": [
+          "pkg:deb/debian/libxi6@1.8.2-1?arch=amd64&distro=debian-13.8&epoch=2"
+        ],
+        "CVE-2026-109090": [
+          "pkg:deb/debian/libxi6@1.8.2-1?arch=amd64&distro=debian-13.8&epoch=2"
+        ]
+      }
+    },
+    "libxrender-low": {
+      "source": "libxrender",
+      "status": "low",
+      "reason": "Serveur sans session X11, sans DISPLAY ni montage du socket X11. Affichage TV sur appareil séparé. Réévaluer si un serveur graphique est connecté.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-88807": [
+          "pkg:deb/debian/libxrender1@0.9.12-1?arch=amd64&distro=debian-13.8&epoch=1"
+        ]
+      }
+    },
+    "util-linux-low": {
+      "source": "util-linux",
+      "status": "low",
+      "reason": "Aucune commande de montage ou nsenter dans le service. Pas de SYS_ADMIN, pas de nouveaux privilèges, initialisation limitée. Hors profil privilégié.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-76642": [
+          "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+          "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+          "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-78408": [
+          "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+          "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+          "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-78409": [
+          "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+          "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+          "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-78410": [
+          "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+          "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+          "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "ncurses-low": {
+      "source": "ncurses",
+      "status": "low",
+      "reason": "infocmp présent mais jamais invoqué par le serveur ou le worker. Pas de terminal interactif dans les profils livrés.",
+      "missing": [],
+      "advisories": {
+        "CVE-2025-69720": [
+          "pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8",
+          "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "glibc-low": {
+      "source": "glibc",
+      "status": "low",
+      "reason": "Locale C.UTF-8 dans le conteneur, sans configuration yi_US ni appel applicatif de setlocale. Hors personnalisation des locales.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-146838": [
+          "pkg:deb/debian/libc-bin@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "libxml2-block": {
+      "source": "libxml2",
+      "status": "block",
+      "reason": "XML natif chargé par libarchive et libavformat. Archives génériques acceptées, exposition aux entrées XML non écartée.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-6653": [
+          "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-86138": [
+          "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-86140": [
+          "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-86142": [
+          "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-86143": [
+          "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-86144": [
+          "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "expat-block": {
+      "source": "expat",
+      "status": "block",
+      "reason": "Expat fait partie de la chaîne multimédia. Les entrées XML et la copie embarquée dans Python restent à qualifier.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-113351": [
+          "pkg:deb/debian/libexpat1@2.9.0-1~deb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-115506": [
+          "pkg:deb/debian/libexpat1@2.9.0-1~deb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-117610": [
+          "pkg:deb/debian/libexpat1@2.9.0-1~deb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-118370": [
+          "pkg:deb/debian/libexpat1@2.9.0-1~deb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-137992": [
+          "pkg:deb/debian/libexpat1@2.9.0-1~deb13u1?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "sqlite3-low": {
+      "source": "sqlite3",
+      "status": "low",
+      "reason": "Aucun appel à sqlite3changeset_apply ni import de changesets dans le serveur. Hors extensions tierces.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-119379": [
+          "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "sqlite3-block": {
+      "source": "sqlite3",
+      "status": "block",
+      "reason": "SQLite avec FTS5 et sessions. Les restaurations ouvrent des bases externes, dont la portée reste à vérifier.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-119373": [
+          "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-119374": [
+          "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-154739": [
+          "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-154740": [
+          "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-159452": [
+          "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "cjson-block": {
+      "source": "cjson",
+      "status": "block",
+      "reason": "cJSON chargé via librist. Les chemins multimédias ne sont pas tous qualifiés.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-16554": [
+          "pkg:deb/debian/libcjson1@1.7.18-3.1%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-29036": [
+          "pkg:deb/debian/libcjson1@1.7.18-3.1%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-67215": [
+          "pkg:deb/debian/libcjson1@1.7.18-3.1%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-67216": [
+          "pkg:deb/debian/libcjson1@1.7.18-3.1%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ],
+        "CVE-2026-87933": [
+          "pkg:deb/debian/libcjson1@1.7.18-3.1%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "krb5-block": {
+      "source": "krb5",
+      "status": "block",
+      "reason": "Bibliothèques clientes Kerberos présentes. Vérifier la configuration de correspondance des identités.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-144713": [
+          "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libkrb5-3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+          "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "libsndfile-block": {
+      "source": "libsndfile",
+      "status": "block",
+      "reason": "Décodage audio natif accessible aux imports. Chemin AIFF à vérifier.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-37555": [
+          "pkg:deb/debian/libsndfile1@1.2.2-2%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    },
+    "acl-block": {
+      "source": "acl",
+      "status": "block",
+      "reason": "libacl chargée par le lecteur d’archives. Les vérifications de liens applicatives ne prouvent pas que les appels natifs sont sûrs.",
+      "missing": [],
+      "advisories": {
+        "CVE-2026-54369": [
+          "pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64&distro=debian-13.8"
+        ]
+      }
+    }
+  }
+}

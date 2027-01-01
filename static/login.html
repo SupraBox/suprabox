@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><script src="/static/language.js"></script><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · SupraBox</title>
+<link rel="icon" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/login.css">
+<script defer type="application/x-supra" data-supra="/static/login.js"></script>
+</head><body class="loginPage">
+<main class="loginCard">
+<div class="brand"><img alt="" src="/static/favicon.svg" width="38" height="38">SupraBox</div>
+<h1>Connexion</h1>
+<p id="loginStatus" role="status">Vérification de la session…</p>
+<button type="button" id="reloadLogin" hidden>Réessayer</button>
+<div id="externalLogin" hidden><a class="primary" href="/auth/oidc/start" target="_top">Continuer avec Authelia →</a>
+</div>
+<form id="localLogin" method="post" action="/auth/login" hidden>
+<label>Identifiant<input name="username" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
+<label>Mot de passe<input name="password" type="password" required autocomplete="current-password"></label>
+<button class="primary" type="submit">Se connecter</button>
+</form>
+<a id="goHome" href="/" target="_top" hidden>Retour au tableau de bord</a>
+</main></body></html>
