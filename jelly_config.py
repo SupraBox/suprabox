@@ -48,7 +48,7 @@ def measured_request(send, *args, **kwargs):
 
 
 def headers(cfg):
-    return {'Authorization': 'MediaBrowser Client="SupraBox", Device="Docker", DeviceId="suprabox", Version="1.4.4-beta.1", Token="'+cfg['key']+'"'}
+    return {'Authorization': 'MediaBrowser Client="SupraBox", Device="Docker", DeviceId="suprabox", Version="1.4.4-beta.2", Token="'+cfg['key']+'"'}
 
 
 def persist(cfg, destination=None):

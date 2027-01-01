@@ -1,0 +1,26 @@
+{
+  "reviewed": "2027-01-01",
+  "expires": "2027-01-07",
+  "owner": "SupraBox",
+  "profiles": {
+    "Dockerfile": "683a662748650135658b9496044d0dbfdbfa9e0d4755d20ad7744d1fa209cce8",
+    "deploy/compose.complet.yaml": "0b23081a964e218d4656c41c4b29e341c434f125e8159ed8948886c62a468050",
+    "deploy/compose.ecoute.yaml": "c861e200a1fde854d4ffb03d186b33e716eb3b4216aac361d7bc5d65cf4ad2df",
+    "deploy/compose.organisation.yaml": "a07082818ad9f5fe1d44a0985d3e6e47eacf442729b6763505c95e219cde4391"
+  },
+  "packages": {
+    "libacl1": "2.3.2-1build1.1",
+    "libsqlite3-0": "3.45.1-1ubuntu2.15+suprabox1",
+    "libcjson1": "1.7.17-1",
+    "librist4": "0.2.10+dfsg-2"
+  },
+  "monitor": [
+    "CVE-2026-159452",
+    "CVE-2026-54369",
+    "CVE-2026-16554",
+    "CVE-2026-29036",
+    "CVE-2026-67215",
+    "CVE-2026-67216",
+    "CVE-2026-87933"
+  ]
+}

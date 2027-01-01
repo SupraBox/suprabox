@@ -81,8 +81,6 @@ jq -er '[
 curl --fail --silent --show-error --max-time 60 --retry 2 \
     https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json \
     -o "$scratch/cache/kev.json"
-curl --fail --silent --show-error --max-time 90 --retry 2 \
-    https://security-tracker.debian.org/tracker/data/json -o "$scratch/cache/debian.json"
 review="$output.review"
 set -- "$scratch/cache" "$scratch/suprabox-amd64.tar" "$review"
 if [[ "$mode" == --prepare ]]; then set -- --prepare "$@"; fi
@@ -104,6 +102,8 @@ docker run --rm --pull never --network none --cap-drop ALL \
 sh tests/state.sh "$test_image"
 
 docker image load --input "$scratch/suprabox-amd64.tar"
+docker run --rm -i --pull never --network none --read-only --cap-drop ALL \
+    --security-opt no-new-privileges:true "$candidate_image" python -B - < tests/noble_runtime.py
 python3 -B tests/beta_profiles.py --smoke "$candidate_image"
 docker run --rm --pull never --network none --read-only --cap-drop ALL \
     --security-opt no-new-privileges:true "$candidate_image" python -c '

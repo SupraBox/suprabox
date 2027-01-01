@@ -306,7 +306,7 @@ if(!systemPage)Promise.all(settingsRequests.map(async url=>{
  return r.json()
 })).then(([api,settings])=>{
  token=api.token
- $('live').textContent='SupraBox 1.4.4-beta.1'
+ $('live').textContent='SupraBox 1.4.4-beta.2'
  if(intelligencePage){
   if(settings)document.body.dataset.defaultTheme=settings.values.THEME
   applyTheme()

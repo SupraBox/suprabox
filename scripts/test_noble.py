@@ -34,4 +34,26 @@ class Noble(unittest.TestCase):
         self.report['Results'].pop()
         with self.assertRaises(ValueError): self.check()
 
+    def test_profile_review(self):
+        import json
+        from pathlib import Path
+        review = json.loads(Path(__file__).with_name('noble-review.json').read_text())
+        pkgs = [dict(Name=k, Version=v.split('-',1)[0], Release=v.split('-',1)[1])
+                for k,v in review['packages'].items()]
+        self.report['Results'][0]['Packages'] = pkgs
+        now = dt.datetime.fromisoformat(review['reviewed'])
+        kev = {'vulnerabilities': []}
+        profiles = gate.profile_hashes(Path(__file__).resolve().parents[1])
+        self.assertEqual(gate.noble_review(self.report,kev,profiles,now), review)
+        for k, p, stamp in [
+            (kev,{},now),
+            (kev,profiles,dt.datetime.fromisoformat(review['expires'])),
+            ({'vulnerabilities':[{'cveID':'CVE-2026-159452'}]},profiles,now)
+        ]:
+            with self.assertRaises(ValueError):
+                gate.noble_review(self.report,k,p,stamp)
+        pkgs.pop()
+        with self.assertRaises(ValueError):
+            gate.noble_review(self.report,kev,profiles,now)
+
 if __name__=='__main__': unittest.main()

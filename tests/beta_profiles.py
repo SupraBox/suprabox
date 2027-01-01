@@ -24,7 +24,7 @@ def check(profile, image=None):
         args=['compose','--env-file',str(env),'-p',project,'-f',str(template)]
         config=json.loads(docker(*args,'config','--format','json',capture=True))['services']
         assert set(config)=={'app','audio-worker','init-jobs','init-state'}
-        assert {v['image'] for v in config.values()}=={'ghcr.io/suprabox/suprabox:1.4.4-beta.1'}
+        assert {v['image'] for v in config.values()}=={'ghcr.io/suprabox/suprabox:1.4.4-beta.2'}
         assert all(v['read_only'] and v['cap_drop']==['ALL'] and 'build' not in v for v in config.values())
         worker=config['audio-worker']
         assert worker['network_mode']=='none' and [v['target'] for v in worker['volumes']]==['/jobs']

@@ -219,7 +219,10 @@ class CommandLine(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.archive = self.root/'image.tar'
-        config = image_config()
+        config = dict(image_config(), os='linux')
+        review = json.loads(Path(gate.__file__).with_name('noble-review.json').read_text())
+        pkgs = [dict(Name=k, Version=v.split('-',1)[0], Release=v.split('-',1)[1])
+                for k,v in review['packages'].items()]
         data = json.dumps(config).encode()
         digest = hashlib.sha256(data).hexdigest()
         with tarfile.open(self.archive, 'w') as archive:
@@ -229,9 +232,9 @@ class CommandLine(unittest.TestCase):
                 archive.addfile(entry, io.BytesIO(content))
         now = dt.datetime.now(dt.timezone.utc).isoformat()
         self.report = dict(SchemaVersion=2, ArtifactType='container_image', CreatedAt=now,
-                           Metadata=dict(OS=dict(Family='debian', Name='13.8'), ImageConfig=config,
+                           Metadata=dict(OS=dict(Family='ubuntu', Name='24.04'), ImageConfig=config,
                                          ImageID='sha256:'+digest),
-                           Results=[dict(Type='debian', Packages=[{}]), dict(Type='python-pkg', Packages=[{}])])
+                           Results=[dict(Type='ubuntu', Class='os-pkgs', Packages=pkgs), dict(Type='python-pkg', Packages=[{}])])
         (self.root/'db').mkdir()
         (self.root/'db/metadata.json').write_text(json.dumps(dict(Version=2, UpdatedAt=now)))
         (self.root/'kev.json').write_text(json.dumps(dict(count=1, vulnerabilities=[dict(cveID='CVE-2020-0001')],
@@ -263,7 +266,7 @@ class CommandLine(unittest.TestCase):
 
     def test_unhandled_findings_remain_blocked_in_prepare(self):
         self.report['Results'][0]['Vulnerabilities'] = [
-            dict(VulnerabilityID='CVE-2026-6653', Severity='CRITICAL', PkgName='libxml2', InstalledVersion='vulnerable')
+            dict(DataSource={'ID':'ubuntu'}, VulnerabilityID='CVE-2026-6653', Severity='CRITICAL', PkgName='libxml2', InstalledVersion='vulnerable')
         ]
         result, review = self.run_gate('blocked', '--prepare')
         self.assertEqual(result, 1)

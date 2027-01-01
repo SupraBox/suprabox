@@ -1,7 +1,7 @@
 services:
   init-state:
     platform: linux/amd64
-    image: ghcr.io/suprabox/suprabox:1.4.4-beta.1
+    image: ghcr.io/suprabox/suprabox:1.4.4-beta.2
     command: ["python", "-I", "/app/init_state.py"]
     user: "0:0"
     restart: "no"
@@ -22,7 +22,7 @@ services:
       init-state:
         condition: service_completed_successfully
     platform: linux/amd64
-    image: ghcr.io/suprabox/suprabox:1.4.4-beta.1
+    image: ghcr.io/suprabox/suprabox:1.4.4-beta.2
     restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"
     environment:
@@ -64,7 +64,7 @@ services:
       retries: 3
   init-jobs:
     platform: linux/amd64
-    image: ghcr.io/suprabox/suprabox:1.4.4-beta.1
+    image: ghcr.io/suprabox/suprabox:1.4.4-beta.2
     depends_on:
       init-state:
         condition: service_completed_successfully
@@ -78,7 +78,7 @@ services:
     volumes: ["jobs:/jobs"]
   audio-worker:
     platform: linux/amd64
-    image: ghcr.io/suprabox/suprabox:1.4.4-beta.1
+    image: ghcr.io/suprabox/suprabox:1.4.4-beta.2
     depends_on:
       init-jobs:
         condition: service_completed_successfully

@@ -1,0 +1,205 @@
+name: Contrôle de l’image publique
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      prepare_beta:
+        description: "Envoyer la bêta vérifiée sur GHCR et préparer une préversion GitHub en brouillon"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Tests et contrôle Trivy
+    if: >-
+      github.repository == 'SupraBox/suprabox' && toJSON(github.event.repository.private) == 'false'
+      && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: bash scripts/check-public-candidate.sh "$RUNNER_TEMP/suprabox-public"
+
+  attest:
+    name: Attester l’archive contrôlée
+    if: >-
+      github.repository == 'SupraBox/suprabox' && toJSON(github.event.repository.private) == 'false'
+      && github.event_name == 'workflow_dispatch' && !inputs.prepare_beta && github.ref_type == 'tag' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: public-release
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vérifier la révision examinée sur main
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(rc|beta)\.[1-9][0-9]*)?$ ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+      - run: bash scripts/check-public-candidate.sh "$RUNNER_TEMP/suprabox-public"
+      - name: Attester la provenance
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/suprabox-public/suprabox-amd64.tar
+      - name: Attester la nomenclature logicielle SPDX
+        id: sbom
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/suprabox-public/suprabox-amd64.tar
+          sbom-path: ${{ runner.temp }}/suprabox-public/suprabox.spdx.json
+      - name: Vérifier les signatures de l’archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          SBOM_BUNDLE: ${{ steps.sbom.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/suprabox-public"
+          verify() {
+            gh attestation verify suprabox-amd64.tar --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/public-image.yml" \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" \
+              --deny-self-hosted-runners "$@"
+          }
+          verify --bundle "$PROVENANCE_BUNDLE"
+          verify --bundle "$SBOM_BUNDLE" --predicate-type https://spdx.dev/Document
+          cp "$PROVENANCE_BUNDLE" provenance.sigstore.jsonl
+          cp "$SBOM_BUNDLE" sbom.sigstore.jsonl
+      - name: Conserver le candidat vérifié
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suprabox-amd64-verifie
+          path: ${{ runner.temp }}/suprabox-public/
+          if-no-files-found: error
+          retention-days: 7
+
+  beta:
+    name: Préparer la bêta après approbation
+    if: >-
+      github.repository == 'SupraBox/suprabox' && toJSON(github.event.repository.private) == 'false'
+      && github.event_name == 'workflow_dispatch' && inputs.prepare_beta
+      && github.ref == 'refs/tags/v1.4.4-beta.2' && github.ref_protected
+    environment: public-release
+    concurrency: public-beta
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: write
+      artifact-metadata: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/suprabox/suprabox
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tester et contrôler la révision publique
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          bash scripts/check-public-candidate.sh "$RUNNER_TEMP/candidate"
+          python3 -I scripts/verify-beta.py "$RUNNER_TEMP/candidate" "$GITHUB_REF_NAME"
+      - name: Transférer uniquement l’image contrôlée
+        id: push
+        shell: bash
+        env:
+          BOOTSTRAP: ${{ vars.BETA_FIRST_PACKAGE_SHA }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/candidate"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          version="${GITHUB_REF_NAME#v}"
+          # A new package needs explicit bootstrap approval in the protected environment.
+          if ! gh api --paginate /orgs/SupraBox/packages/container/suprabox/versions --jq '.[].metadata.container.tags[]' > existing 2> package-error; then
+            [[ "$BOOTSTRAP" == "$GITHUB_SHA" ]] && grep -Fq 'HTTP 404' package-error || exit 1
+          fi
+          if grep -Fxq "$version" existing; then echo 'Version déjà publiée'; exit 1; fi
+          docker load -i suprabox-amd64.tar
+          id=$(jq -er .image decision.json)
+          [[ "$(docker image inspect "$id" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" == "$GITHUB_SHA" ]]
+          docker tag "$id" "$IMAGE:$version"
+          docker push "$IMAGE:$version" | tee push.log
+          digest=$(awk '/digest: sha256:/ {print $3}' push.log)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          docker buildx imagetools inspect --raw "$IMAGE@$digest" > manifest.json
+          [[ "$(sha256sum manifest.json | cut -d' ' -f1)" == "${digest#sha256:}" ]]
+          jq -e --arg id "$id" '.config.digest == $id' manifest.json
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Attester la provenance OCI
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Attester la nomenclature OCI
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          sbom-path: ${{ runner.temp }}/candidate/suprabox.spdx.json
+          push-to-registry: true
+      - name: Épingler les trois profils au manifeste vérifié
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/candidate"
+          verify() {
+            gh attestation verify "oci://$IMAGE@$DIGEST" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/public-image.yml" \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners "$@"
+          }
+          verify
+          verify --predicate-type https://spdx.dev/Document
+          for file in compose.*.yaml; do
+            sed -i "s|image: $IMAGE:${GITHUB_REF_NAME#v}$|image: $IMAGE@${DIGEST}|" "$file"
+            [[ "$(SUPRABOX_PASSWORD=validation-only-1234 docker compose -f "$file" config --images | sort -u)" == "$IMAGE@$DIGEST" ]]
+          done
+          sha256sum compose.*.yaml suprabox.spdx.json > SHA256SUMS
+      - name: Attester les empreintes des fichiers de livraison
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/candidate/SHA256SUMS
+      - name: Créer le brouillon de préversion
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/candidate"
+          gh attestation verify SHA256SUMS --repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" \
+            --source-digest "$GITHUB_SHA" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/public-image.yml" \
+            --deny-self-hosted-runners
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease \
+            --title "SupraBox ${GITHUB_REF_NAME#v}" --notes "Linux AMD64 · $IMAGE@$DIGEST" \
+            compose.*.yaml SHA256SUMS suprabox.spdx.json
+          docker logout ghcr.io

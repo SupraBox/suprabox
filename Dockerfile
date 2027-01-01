@@ -1,6 +1,21 @@
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS sqlitebuild
+WORKDIR /build
+RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources && apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential tcl-dev libreadline-dev autoconf libtool pkg-config && apt-get source sqlite3=3.45.1-1ubuntu2.15
+RUN DEBIAN_FRONTEND=noninteractive apt-get build-dep -y --no-install-recommends sqlite3=3.45.1-1ubuntu2.15
+RUN --network=none cd sqlite3-*/ && grep -q -- '--enable-fts5' debian/rules && sed -i 's/--enable-fts5/--disable-fts5/' debian/rules \
+    && DEB_BUILD_OPTIONS="nocheck parallel=2" dpkg-buildpackage -B -us -uc -j2 \
+    && cp ../libsqlite3-0_*_amd64.deb /build/nofts.deb
+# Keep the Ubuntu source version visible to scanners and identify the local binary.
+RUN --network=none dpkg-deb -R nofts.deb pkg \
+    && sed -i -e 's/^Version: 3.45.1-1ubuntu2.15$/Version: 3.45.1-1ubuntu2.15+suprabox1/' \
+              -e 's/^Source: sqlite3$/Source: sqlite3 (3.45.1-1ubuntu2.15)/' pkg/DEBIAN/control \
+    && dpkg-deb --build --root-owner-group pkg suprabox.deb \
+    && test "$(dpkg-deb -f suprabox.deb Version)" = '3.45.1-1ubuntu2.15+suprabox1'
+
 FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS base
 ENV PATH="/opt/venv/bin:$PATH" LANG=C.UTF-8
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-venv ca-certificates ffmpeg rsgain libarchive-tools libchromaprint-tools flac && rm -rf /var/lib/apt/lists/* && python3 -m venv /opt/venv
+RUN --mount=type=bind,from=sqlitebuild,source=/build/suprabox.deb,target=/tmp/suprabox.deb \
+    apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends /tmp/suprabox.deb python3-venv ca-certificates ffmpeg rsgain libarchive-tools libchromaprint-tools flac && rm -rf /var/lib/apt/lists/* && python3 -m venv /opt/venv
 COPY requirements-bootstrap.txt requirements.txt /tmp/
 RUN python -m pip --disable-pip-version-check install --no-cache-dir --no-deps --only-binary=:all: \
         --require-hashes --force-reinstall -r /tmp/requirements-bootstrap.txt \

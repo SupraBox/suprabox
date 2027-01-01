@@ -21,7 +21,7 @@ next_call={}
 network_lock=threading.Lock()
 context=threading.local()
 session=requests.Session()
-session.headers.update({'User-Agent':'SupraBox/1.4.4-beta.1 (self-hosted music library)'})
+session.headers.update({'User-Agent':'SupraBox/1.4.4-beta.2 (self-hosted music library)'})
 cancel=threading.Event()
 
 

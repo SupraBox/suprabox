@@ -34,7 +34,7 @@ class Review(unittest.TestCase):
                    prepare=True,distributable=False,approval_request=dict(subject=subject,sha256=sha(data)))
             report=out/'decision.json'
             report.write_text(json.dumps(d))
-            tag='v1.4.4-beta.1'
+            tag='v1.4.4-beta.2'
             with self.assertRaises(ValueError):
                 verify(out,tag)
             key=out/'dummy'

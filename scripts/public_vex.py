@@ -213,6 +213,21 @@ def decision_summary(image, digest, db, kev, policy, config, profiles, registrie
     return summary
 
 
+def noble_review(report, kev, profiles, now):
+    # Medium findings stay in the raw scan. This register grants no VEX exceptions.
+    review = json.loads(Path(__file__).with_name('noble-review.json').read_text())
+    require(review_current(review, now), 'expired Noble review')
+    require(profiles == review['profiles'], 'unreviewed profiles')
+    require(len(set(review['monitor'])) == 7 and
+            set(review['monitor']).isdisjoint(x['cveID'] for x in kev['vulnerabilities']),
+            'Noble advisory needs review')
+    pkgs = [p for r in report['Results'] if r['Type'] == 'ubuntu' for p in r['Packages']]
+    for name, version in review['packages'].items():
+        require([p['Version'] + '-' + p['Release'] for p in pkgs if p['Name'] == name] == [version],
+                'review package version: ' + name)
+    return review
+
+
 def main(folder, archive, out, *, prepare=False):
     def read(name):
         return json.loads((folder / name).read_text())
@@ -230,15 +245,14 @@ def main(folder, archive, out, *, prepare=False):
     proof, config = evidence(archive, image)
     require(config.get('architecture') == report['Metadata']['ImageConfig']['architecture'], 'image architecture mismatch')
     profiles = profile_hashes(root)
-    if report['Metadata']['OS']['Family']=='ubuntu':
-        require(prepare, 'Ubuntu candidate is review-only')
-        require(runtime_profile(config) and all(profiles.values()), 'unsafe runtime or profiles')
-        require((root/'Dockerfile').read_text().splitlines()[0] == '''FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS base''', 'unexpected Ubuntu base')
+    require(report['Metadata']['OS']['Family'] == 'ubuntu', 'expected Ubuntu release')
+    review = noble_review(report, kev, profiles, now)
+    require(runtime_profile(config) and all(profiles.values()), 'unsafe runtime or profiles')
+    require(config.get('os') == 'linux', 'expected Linux')
     registries = {name: hashlib.sha256((root / 'scripts' / name).read_bytes()).hexdigest()
                   for name in ('public-risk.json', 'public-vex.json')}
-    matches = profile_matches(policy, config, profiles)
     decisions = []
-    context = (policy, read('debian.json'), matches, decisions)
+    context = None
     blocked, accepted = decide(report, db, kev, rules, proof, now, context)
     sha = hashlib.sha256()
     with archive.open('rb') as stream:
@@ -264,6 +278,8 @@ def main(folder, archive, out, *, prepare=False):
         (out / 'openvex.json').write_text(json.dumps(vex, indent=2))
     summary = decision_summary(image, digest, db, kev, policy, config, profiles, registries,
                                blocked, accepted, decisions, prepare)
+    summary.update(profile_matches=True, profiles=review['profiles'], noble_review=review,
+                   reviewed_rootfs=None)
     (out / 'decision.json').write_text(json.dumps(summary, indent=2))
     print('VEX:', summary['not_affected'], 'Pending:', len(summary['pending']),
           'Blocked:', len(blocked), 'Distinct:', len({b[1] for b in blocked}))

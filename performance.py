@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from flask import has_request_context
 import resources_monitor
 
-APP_VERSION = '1.4.4-beta.1'
+APP_VERSION = '1.4.4-beta.2'
 WINDOW = 900
 SLOW = 500
 _guard = threading.Lock()

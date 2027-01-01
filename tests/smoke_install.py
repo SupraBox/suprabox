@@ -1,11 +1,11 @@
-"""Opt-in local smoke test. Build suprabox:1.4.4-beta.1 first. No exposed ports."""
+"""Opt-in local smoke test. Build suprabox:1.4.4-beta.2 first. No exposed ports."""
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 import uuid
 
-IMAGE='suprabox:1.4.4-beta.1'
+IMAGE='suprabox:1.4.4-beta.2'
 ROOT=Path(__file__).resolve().parents[1]
 # Use only the Docker client environment. Never inherit music paths or credentials.
 ENV={k:v for k,v in os.environ.items() if k in ('HOME','PATH','DOCKER_CONFIG','TMPDIR')}

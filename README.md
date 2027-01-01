@@ -1,8 +1,8 @@
-# SupraBox · 1.4.4-beta.1
+# SupraBox · 1.4.4-beta.2
 
 Importe un album FLAC, vérifie ses tags et prépare une copie d’écoute pour ta bibliothèque. Tu peux aussi écouter tes albums dans le navigateur et créer des playlists. Jellyfin et Ollama sont facultatifs.
 
-**Préversion source pour Linux AMD64.** L’image officielle reste en attente de validation de sécurité. Tu peux [tester les sources](#tester-les-sources) hors réseau après construction. Les commandes de téléchargement ci-dessous seront utilisables après publication de la [préversion et de son image](https://github.com/SupraBox/suprabox/releases). Pour un premier essai, travaille sur une copie de ta collection, en réseau privé.
+**Préversion Docker pour Linux AMD64 sur Ubuntu 24.04 LTS.** Télécharge les fichiers Compose depuis la [préversion GitHub](https://github.com/SupraBox/suprabox/releases/tag/v1.4.4-beta.2). Ils fixent l’image par empreinte. Pour un premier essai, travaille sur une copie de ta collection, en réseau privé, avec des fichiers et sauvegardes de confiance. Consulte les [limites de sécurité](SECURITY.md).
 
 ## Démarrage rapide
 
@@ -20,7 +20,7 @@ Depuis un répertoire vide, télécharge le profil souhaité. Les commandes suiv
 
 ```sh
 mkdir -p data/inbox data/archive data/library data/state
-curl -fL https://github.com/SupraBox/suprabox/releases/download/v1.4.4-beta.1/compose.complet.yaml -o compose.yaml
+curl -fL https://github.com/SupraBox/suprabox/releases/download/v1.4.4-beta.2/compose.complet.yaml -o compose.yaml
 umask 077
 printf 'PUID=%s\nPGID=%s\nSUPRABOX_PASSWORD=%s\n' "$(id -u)" "$(id -g)" "$(openssl rand -hex 24)" > .env
 docker compose config --quiet && docker compose up -d
@@ -62,7 +62,7 @@ Le profil initial s’applique uniquement à un état vierge. Pour changer ensui
 
 ## Mises à jour et sauvegarde
 
-Le fichier de chaque préversion fixe sa version. L’alias `beta` suit les essais, `latest` reste réservé au stable. Le choix du canal dans SupraBox consulte un catalogue local lorsqu’il est disponible. L’application n’installe pas elle-même une version.
+Le fichier de chaque préversion fixe sa version. Cette publication ne modifie ni `beta` ni `latest`. Le choix du canal dans SupraBox consulte un catalogue local lorsqu’il est disponible. L’application n’installe pas elle-même une version.
 
 Avant une mise à jour, attends la fin des écritures, arrête les services et sauvegarde les médias, la configuration, tout `/state` et, si tu l’as séparé, `/bulk`. Conserve la clé `connections.key` séparément en lieu sûr. Remplace le profil par celui de la version choisie en conservant les chemins et identifiants, puis relance Docker Compose. Si une migration rend le retour arrière nécessaire, restaure ensemble l’ancienne image et les données sauvegardées. Ne partage jamais un même état entre deux instances.
 

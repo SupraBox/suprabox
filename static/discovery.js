@@ -88,7 +88,7 @@ function setup(mode){
 function updateInfo(){
  const n=Object.keys(state.artists||{}).length
  $('subtitle').textContent=modes[view]+(!discoveryMB||isChart(view)?'':' · '+(state.indexed||0)+' / '+n+window.supraT(' artistes synchronisés',' artists synced')+(state.unidentified?' · '+state.unidentified+window.supraT(' sans identifiant',' without an ID'):''))
- $('live').textContent=state.busy?window.supraT('Actualisation…','Refreshing…'):'SupraBox 1.4.4-beta.1'
+ $('live').textContent=state.busy?window.supraT('Actualisation…','Refreshing…'):'SupraBox 1.4.4-beta.2'
  $('sync').disabled=state.busy||(!isChart(view)&&!n)
  $('stop').hidden=!state.busy
  $('findCovers').disabled=state.busy

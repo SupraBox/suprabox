@@ -25,7 +25,7 @@ def require(value):
 
 
 def verify(folder,tag,signers=None,signature=None):
-    require(re.fullmatch(r'v1\.4\.4-beta\.1',tag))
+    require(re.fullmatch(r'v1\.4\.4-beta\.2',tag))
     d=json.loads((folder/'decision.json').read_text())
     require(d['blocked']==[] and re.fullmatch('sha256:[a-f0-9]{64}',d['image']))
     require(sha(folder/'suprabox-amd64.tar')==d['archive'])

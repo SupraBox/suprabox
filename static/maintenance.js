@@ -367,7 +367,7 @@ function remaining(seconds){
 let reportPhase=''
 function render(){
  const j=state.job
- $('live').textContent=state.running?window.supraT('En cours','Running'):'SupraBox 1.4.4-beta.1'
+ $('live').textContent=state.running?window.supraT('En cours','Running'):'SupraBox 1.4.4-beta.2'
  $('mount').textContent=(state.writable?window.supraT('Écriture activée','Write enabled'):window.supraT('Lecture seule · simulation disponible','Read-only · simulation available'))+' · '+(state.jelly.enabled?window.supraT('Jellyfin activé','Jellyfin enabled'):window.supraT('Notifications Jellyfin désactivées','Jellyfin notifications off'))
  const setup=!j||j.status==='discarded'||(showSetup&&j.status==='done')
  const box=$('previewConflict'),staged=state.libraryPreview

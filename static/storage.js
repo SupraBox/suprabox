@@ -47,7 +47,7 @@ async function measureStorage(){
   $('indexNote').textContent=data.indexedAt?window.supraT('Les tailles audio indexées proviennent du dernier inventaire du ','Indexed audio sizes come from the last inventory on ')+new Date(data.indexedAt*1000).toLocaleString(window.supraT('fr-FR','en-US'))+window.supraT('. Les fichiers annexes sont exclus.','. Extra files are excluded.'):window.supraT('Actualise la bibliothèque pour afficher les tailles des fichiers audio indexés.','Refresh the library to see indexed audio file sizes.')
   const hot=data.volumes.filter(v=>v.percent>=85).length
   $('summary').textContent=window.supraT('Mesure à ','Measured at ')+new Date(data.measured*1000).toLocaleTimeString(window.supraT('fr-FR','en-US'))+window.supraT(' · Actualisation chaque minute',' · Refreshed every minute')+(hot?' · '+hot+window.supraT(' volume(s) à 85 % ou plus',' volume(s) at 85% or more'):'')
-  $('live').textContent='SupraBox 1.4.4-beta.1'
+  $('live').textContent='SupraBox 1.4.4-beta.2'
   $('feedback').textContent=''
  }catch{
   $('feedback').textContent=window.supraT('Mesure impossible. Les valeurs précédentes peuvent être obsolètes.','Measurement failed. Previous values may be outdated.')
