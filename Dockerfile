@@ -1,5 +1,6 @@
-FROM python:3.12-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS base
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg rsgain libarchive-tools libchromaprint-tools flac && rm -rf /var/lib/apt/lists/*
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS base
+ENV PATH="/opt/venv/bin:$PATH" LANG=C.UTF-8
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-venv ca-certificates ffmpeg rsgain libarchive-tools libchromaprint-tools flac && rm -rf /var/lib/apt/lists/* && python3 -m venv /opt/venv
 COPY requirements-bootstrap.txt requirements.txt /tmp/
 RUN python -m pip --disable-pip-version-check install --no-cache-dir --no-deps --only-binary=:all: \
         --require-hashes --force-reinstall -r /tmp/requirements-bootstrap.txt \
@@ -7,7 +8,7 @@ RUN python -m pip --disable-pip-version-check install --no-cache-dir --no-deps -
         --require-hashes -r /tmp/requirements.txt \
     && python -m pip --disable-pip-version-check check \
     && python -m pip --disable-pip-version-check uninstall -y pip \
-    && rm -r /usr/local/lib/python3.12/ensurepip \
+    && apt-get purge -y python3-venv python3.12-venv python3-pip-whl python3-setuptools-whl \
     && rm /tmp/requirements-bootstrap.txt /tmp/requirements.txt
 WORKDIR /app
 ENV HOME=/tmp BEETSDIR=/tmp/beets PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
@@ -22,7 +23,9 @@ COPY split_storage.py display_state.py bridge_agents.py bridge_qr.py bridge_rele
 COPY track_favorites.py listen_history.py listen_services.py listen_lyrics.py repair_complete.py shared_playlists.py music_radio.py discovery_backup.py ./
 COPY operating_access.py module_policy.py integrations.py integration_capabilities.py plugin_packages.py plugin_worker.py extensions.py library_beta.py admin_beta.py sandbox_seed.py music_features.py library_editions.py library_migration.py migration_refs.py task_schedule.py backup_bundle.py isolated_restore.py recovery_cli.py ssd_protocol.py ./
 COPY static/ ./static/
-COPY mpscore.py /usr/local/lib/python3.12/site-packages/beetsplug/mpscore.py
+COPY mpscore.py /opt/venv/lib/python3.12/site-packages/beetsplug/mpscore.py
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
 USER 1000:1000
 FROM base AS tests
 COPY prototype/*.py ./prototype/

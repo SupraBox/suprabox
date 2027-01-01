@@ -130,15 +130,24 @@ def contextual(policy, debian, matches, v, present, now):
 def decide(report, db, kev, rules, proof, now, context=None):
     meta = report['Metadata']
     os = meta['OS']
+    noble = (os['Family'], os['Name']) == ('ubuntu', '24.04')
     require(report['SchemaVersion'] == 2 and report['ArtifactType'] == 'container_image'
-            and meta['ImageConfig']['architecture'] == 'amd64' and os['Family'] == 'debian'
-            and os['Name'] == '13.8' and not os.get('EOSL'), 'unexpected target')
+            and meta['ImageConfig']['architecture'] == 'amd64' and (noble or
+            (os['Family'],os['Name']) == ('debian','13.8')) and not os.get('EOSL'), 'unexpected target')
     require(db['Version'] == 2 and recent(db['UpdatedAt'], now, 2)
             and recent(report['CreatedAt'], now, 1), 'stale scan')
     known = {k['cveID'] for k in kev['vulnerabilities']}
     require(known and len(known) == kev['count'] and recent(kev['dateReleased'], now, 10), 'invalid KEV')
     results = report['Results']
-    require({'debian', 'python-pkg'} <= {r.get('Type') for r in results if r.get('Packages')}, 'missing inventory')
+    if noble:
+        # Never borrow Debian VEX entries or Debian vendor risk classifications.
+        context, rules = None, {}
+        require(all(r.get('Type') == 'ubuntu' for r in results if r.get('Class') == 'os-pkgs'),
+                'unexpected OS inventory')
+        require(all(v.get('DataSource', {}).get('ID') == 'ubuntu' for r in results
+                    if r.get('Type') == 'ubuntu' for v in r.get('Vulnerabilities', [])),
+                'unexpected OS advisory source')
+    require({os['Family'], 'python-pkg'} <= {r.get('Type') for r in results if r.get('Packages')}, 'missing inventory')
     files, present = proof
     blocked, accepted = [], []
     for r in results:
@@ -221,6 +230,10 @@ def main(folder, archive, out, *, prepare=False):
     proof, config = evidence(archive, image)
     require(config.get('architecture') == report['Metadata']['ImageConfig']['architecture'], 'image architecture mismatch')
     profiles = profile_hashes(root)
+    if report['Metadata']['OS']['Family']=='ubuntu':
+        require(prepare, 'Ubuntu candidate is review-only')
+        require(runtime_profile(config) and all(profiles.values()), 'unsafe runtime or profiles')
+        require((root/'Dockerfile').read_text().splitlines()[0] == '''FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS base''', 'unexpected Ubuntu base')
     registries = {name: hashlib.sha256((root / 'scripts' / name).read_bytes()).hexdigest()
                   for name in ('public-risk.json', 'public-vex.json')}
     matches = profile_matches(policy, config, profiles)

@@ -50,6 +50,7 @@ check_secrets "$scratch/cache/source.json" sources
 
 cd "$scratch/source"
 python3 -B scripts/test_public_vex.py
+python3 -B scripts/test_noble.py
 python3 -B scripts/test_beta_review.py
 python3 -B tests/beta_profiles.py
 docker buildx build --platform linux/amd64 --target runtime \
@@ -69,7 +70,7 @@ image_scan "${policy[@]}" --scanners vuln,secret --list-all-pkgs \
     --format json --output /cache/image.json
 report=$scratch/cache/image.json
 check_secrets "$report" image
-jq -e 'any(.Results[]?; .Type == "debian" and ((.Packages | length) > 0))
+jq -e 'any(.Results[]?; .Type == "ubuntu" and ((.Packages | length) > 0))
     and any(.Results[]?; .Type == "python-pkg" and ((.Packages | length) > 0))' "$report" >/dev/null
 jq -er '[
     .Results[]?.Vulnerabilities[]? | select(.Severity == "HIGH" or .Severity == "CRITICAL")
