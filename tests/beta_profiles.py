@@ -1,5 +1,7 @@
 """Validate the public Compose files. --smoke IMAGE runs isolated local fixtures only."""
 import argparse
+import os
+import sys
 import json
 from pathlib import Path
 import tempfile
@@ -18,6 +20,10 @@ def check(profile, image=None):
         access=profile!='ecoute'
         with env.open('w') as f:
             print('SUPRABOX_PASSWORD='+uuid.uuid4().hex,file=f)
+            # Linux bind mounts retain the caller's ownership, including on hosted runners.
+            if sys.platform == 'linux' and os.getuid() and os.getgid():
+                print(f'PUID={os.getuid()}', file=f)
+                print(f'PGID={os.getgid()}', file=f)
             for name in ('inbox','state','archive','library'):
                 (root/name).mkdir()
                 print(f'{name.upper()}_PATH={root/name}',file=f)
@@ -64,6 +70,9 @@ post('/preferences',json=dict(changes={},previous={},finishSetup=True)).raise_fo
                 (root/'ready').rename(src)
                 run('publish',probe)
                 assert src.read_bytes()==blob
+        except Exception:
+            docker(*args,'logs','--no-color','init-state','init-jobs')
+            raise
         finally:
             docker(*args,'down','--volumes','--timeout','2')
 
