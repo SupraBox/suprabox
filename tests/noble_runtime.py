@@ -55,7 +55,13 @@ import hashlib
 sqlite_lib = mapped.pop()
 version = subprocess.check_output(['dpkg-query', '-W', '-f=${Version}', 'libsqlite3-0'], text=True)
 assert version == '3.45.1-1ubuntu2.15+suprabox1', version
-assert not subprocess.check_output(['dpkg', '--verify', 'libsqlite3-0'])
+# The minimal Ubuntu base excludes README.Debian through dpkg path-exclude.
+verification = subprocess.check_output(['dpkg', '--verify', 'libsqlite3-0'], text=True)
+for line in verification.splitlines():
+    assert line.split() == ['missing', '/usr/share/doc/libsqlite3-0/README.Debian'], line
+checksums = Path('/var/lib/dpkg/info/libsqlite3-0:amd64.md5sums').read_text().splitlines()
+assert any(line.split()[-1] == str(sqlite_lib).lstrip('/') for line in checksums)
+
 owner = subprocess.check_output(['dpkg-query','-S', str(sqlite_lib)], text=True)
 assert owner.startswith('libsqlite3-0:amd64:'), owner
 assert not any(Path('/usr/lib').rglob('*fts5*.so*'))
