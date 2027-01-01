@@ -3,6 +3,8 @@ WORKDIR /build
 RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources && apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential tcl-dev libreadline-dev autoconf libtool pkg-config && apt-get source sqlite3=3.45.1-1ubuntu2.15
 RUN DEBIAN_FRONTEND=noninteractive apt-get build-dep -y --no-install-recommends sqlite3=3.45.1-1ubuntu2.15
 RUN --network=none cd sqlite3-*/ && grep -q -- '--enable-fts5' debian/rules && sed -i 's/--enable-fts5/--disable-fts5/' debian/rules \
+    && grep -Fxq ' sqlite3Fts5Init@Base 3.37.0' debian/libsqlite3-0.symbols \
+    && sed -i '/^ sqlite3Fts5Init@Base 3[.]37[.]0$/d' debian/libsqlite3-0.symbols \
     && DEB_BUILD_OPTIONS="nocheck parallel=2" dpkg-buildpackage -B -us -uc -j2 \
     && cp ../libsqlite3-0_*_amd64.deb /build/nofts.deb
 # Keep the Ubuntu source version visible to scanners and identify the local binary.
